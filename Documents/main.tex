@@ -1,0 +1,526 @@
+\documentclass[%
+ reprint,
+%superscriptaddress,
+%groupedaddress,
+%unsortedaddress,
+%runinaddress,
+%frontmatterverbose, 
+%preprint,
+%preprintnumbers,
+%nofootinbib,
+%nobibnotes,
+%bibnotes,
+ amsmath,amssymb,
+ aps,
+%pra,
+%prb,
+%rmp,
+%prstab,
+%prstper,
+%floatfix,
+]{revtex4-2}
+
+\usepackage{graphicx}% Include figure files
+\usepackage{dcolumn}% Align table columns on decimal point
+\usepackage{bm}% bold math
+\usepackage{etoolbox}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{soul}
+
+\csdef{pic@spiders}{1}
+\csdef{pic@examples}{2}
+\csdef{pic@graph_h}{3}
+\csdef{pic@h_as_spiders}{4}
+\csdef{pic@acycle}{5}
+\csdef{pic@read}{6}
+\csdef{pic@ai_endtoend}{7}
+\csdef{pic@model_architecture}{8}
+\csdef{pic@node_actions}{9}
+\csdef{pic@edge_actions}{10}
+\csdef{pic@pivot}{11}
+\csdef{pic@pivot_decompose}{12}
+\csdef{pic@pivot_final}{13}
+\newcommand{\namedpic}[3][]{%
+  \ifcsdef{pic@#2}{%
+    \includegraphics[page=\csuse{pic@#2}, #1]{#3}% B02: matching manuscript figure pages; original assets retained.%
+  }{%
+    \textbf{[Figure "#2" Not Defined!]}%
+  }%
+}
+\newcommand{\cx}[1]{\textcolor{red}{(CX: #1)}}
+
+\begin{document}
+
+\preprint{APS/123-QED}
+
+\title{End-to-End Machine Learning Method of Optimizing Quantum Circuit using ZX-Calculus}
+
+% \author{Tao Zhang}
+%  \altaffiliation[Also at ]{Physics Department, XYZ University.}%Lines break automatically or can be forced with \\
+% \author{Xue Chen}%
+%  \email{chenx22@mails.tsinghua.edu.cn}
+% \affiliation{%
+%  Institute for Advanced Study, Tsinghua University
+% }%
+
+\date{\today}% It is always \today, today,
+             %  but any date may be explicitly specified
+
+\begin{abstract}
+Quantum circuit optimization is essential for practical implementation of quantum algorithms on physical platform and ZX-calculus offers a flexible language for circuit simplification through rewriting the diagram sequentially. 
+However, circuit extraction from an arbitrary diagram remains a major obstacle to applying ZX-calculus to circuit optimization. 
+To address this bottleneck, we trained an agent called extractor to extract quantum circuits from ZX-diagrams.
+By integrating it into the training process of another agent (optimizer), we realize an end-to-end machine learning workflow in the sense that the whole rewriting process is controlled by models without heuristic strategies designed by human. 
+Moreover, we introduce a tunable normalized objective that further enables policies with different priorities among $T$, two-qubit, and total-gate reduction. 
+Numerical experiments show that the learned optimizer outperforms classical algorithms in PyZX library in mean two-qubit and total-gate reduction on Clifford circuits, while on Clifford+$T$ circuits it maintains competitive T reduction while substantially improving two-qubit and total-gate reduction behavior.
+
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+Quantum circuit optimization is essential for practical quantum computation. 
+Current approaches include brute force searching~\cite{bravyi6qubit2022, amyMeetintheMiddle2013}, pattern matching~\cite{maslovQuantum2008, bravyiClifford2021, xuQuartz2022} and machine learning ~\cite{foselQuantum2021, quetschlichCompiler2023,ostaszewskiReinforcement2021,liQuarl2023}; a broader review is given in Ref.~\cite{yanQuantum2025}. 
+In the past decade, ZX-calculus has provided a mathematically rigorous graphical formalism to represent quantum circuit, and its variable transformation rules serve as much more flexible tools in quantum circuit optimization. 
+It has been used to optimize quantum circuit with various goals \cite{duncanGraphtheoretic2020a}, such as T-gate reduction \cite{kissingerReducing2020}, two-qubit gate reduction \cite{staudacherReducing2023, chenQuantum2025}, etc, which are milestones in quantum circuit optimization. 
+A review on quantum circuit optimization using ZX-calculus can be found in \cite{fischbach2026reviewquantumcircuitoptimization}.
+
+However, there are some challenges limiting the effectiveness of optimization using ZX-Calculus. 
+The primary challenge is that general circuit extraction is $\#$P-hard for ZX-diagrams promised to represent unitary maps \cite{beaudrapCircuit2022}. 
+Existing efficient methods can extract suitable graph-like ZX-diagrams whose underlying graphs admit generalised flow or causal flow~\cite{duncanGraphtheoretic2020a, backensThere2021}. 
+A practical consequence is the tension on the diagram between transformation and extraction into a circuit. 
+Although every ZX rewrite rule preserves the represented linear map, it may not preserve the diagram structure that can be readily extracted as a circuit.
+Another limitation is that existing approaches are targeted primarily at a single metric, imposing constraints on the flexibility of ZX-calculus considering the rapid experimental and theoretical improvement \cite{everedHighfidelity2023, PhysRevX.14.041050, h4wk-v31j,gidney2024magicstatecultivationgrowing}.
+
+To address these challenges, we combine the ZX-calculus with machine learning for both diagram optimization and circuit extraction. 
+Although recent studies have pioneered the integration of ZX-calculus with machine learning (ML)~\cite{mattickOptimizing2025,riuReinforcement2025} to optimize quantum circuits, extractability remains a central restriction: 
+Ref.~\cite{mattickOptimizing2025} applies post-processing to the transformed diagram with Non-ML algorithms, whereas Ref.~\cite{riuReinforcement2025} limits the available rewrite rules so that the diagram remains extractable. The proposed schemes suffer from the following limitations.
+Post-processing the diagrams may override a portion of the beneficial actions identified by the agent while requiring extractability for each step imposes a hard constraint that precludes the agent from exploring potentially superior paths.
+
+In contrast, we build an end-to-end machine learning architecture as shown in Fig.~\ref{fig:endtoend} to optimize quantum circuits. 
+Our approach proceeds in two stages: we first train an extraction agent (extractor) which is supposed to transform any diagrams into circuit-like form and then incorporate the trained extractor into the training of an optimization agent (optimizer). 
+The optimizer can transform the diagram freely while the terminal reward is computed using the circuit obtained by the extractor. 
+Therefore the intermediate diagrams need not satisfy the structural conditions required by circuit readout.
+All of the rewrite steps in optimization and extraction are selected by the trained agents. 
+ 
+\begin{figure}[h]
+\namedpic[width=\linewidth]{ai_endtoend}{figure.pdf}
+\caption{\label{fig:endtoend} End-to-end learned circuit optimization. The input circuit is first translated into a ZX-diagram. The optimizer agent applies a sequence of rewrites and decides when to stop. The resulting diagram is then passed to the extractor agent. The extractor selects further rewrites to restore a circuit-like form. A circuit-like diagram can be read as a quantum circuit directly. }
+\end{figure}
+
+To achieve competitive performance, we adopted the following strategies during training:
+\begin{itemize}
+    \item \textbf{Hierarchical Action Space.} 
+    The decision process proceeds in three stages to reduce the size of the policy output space: the agent first chooses the action type (e.g., a node action or an edge action), then determines the location of the target node or edge, and finally selects the specific operation to perform. We use validity masks to exclude invalid choices at each stage.
+    \item \textbf{Quantifying Circuit-Likeness.} 
+    To train an agent for extracting circuits from graphs, we adopt the notion of circuit-likeness and quantify it as a scalar reward signal. This signal provides dense feedback to the agent during training, guiding it to transform the diagram into a circuit-like form.
+    \item \textbf{Supervised Data Generation.} 
+    It is common to incorporate supervised learning (SL) as an auxiliary objective alongside reinforcement learning (RL) to mitigate the training cost. A major challenge lies in the acquisition of effective supervision data, which is often problem-specific and labor-intensive. We alleviate this bottleneck by releasing a data-generation module that captures the execution trajectories of the optimization algorithm in PyZX\cite{kissinger2020Pyzx}, and converts these trajectories into supervised learning examples. To further increase data diversity, we apply data aggregation. The complete code for data generation and all training stages is provided.
+    \item \textbf{Multi-round Training Pipeline} 
+    To move beyond the performance limits imposed by supervised data and enable the agent to deliver higher performance, we propose a multi-round alternating training paradigm that interleaves SL and RL.
+\end{itemize}
+Empirically, the learned policies outperform classical optimization algorithms implemented in the PyZX library in mean two-qubit and total-gate reduction on the Clifford benchmarks. On Clifford+$T$ circuits, they retain competitive $T$ reduction while substantially improving two-qubit and total-gate behavior, and different reward weights produce the intended resource trade-offs.
+
+\section{Methods}
+We formulate the quantum circuit extraction and optimization over ZX-diagrams as Markov Decision Process tasks. 
+We treat each ZX-diagram as a state and each rewriting step as an action, the agent sequentially applies discrete diagrammatic rewrite rules to maximize its cumulative reward.
+This formulation can be applied to various ZX-calculus related work while in our work we trained an extractor and an optimizer shown in Fig.~\ref{fig:endtoend}.
+The optimizer rewrites the ZX-diagram which is translated from the initial circuit, and the extractor is trained to transform the ZX-diagram into a form that can be read as a circuit directly.
+
+Below, we present the key components of our approach: the environment design, the neural network architecture, and the multi-stage training framework.
+
+\subsection{\label{sec:level2}Environment Design}
+In our work, the environment is defined by a linear map.
+Each valid ZX-diagram representation of the linear map corresponds to a state, and the set of all such representations forms the state space.
+In each step, the agent receives observations from the diagram and selects an available rewrite rule to apply to it. 
+In this section, we introduce the basic knowledge about ZX-calculus and discuss how it is used in our training process. 
+See \cite{weteringZXcalculus2020} for a more complete introduction to ZX-calculus. 
+
+\subsubsection{\label{sec:state_space}State space}
+A ZX-diagram is composed of nodes and wires. Two fundamental nodes are called Z-spiders and X-spiders as defined in Fig.~\ref{fig:spider}. 
+\begin{figure}[h]
+\namedpic[width=\linewidth]{spiders}{figure.pdf}
+\caption{\label{fig:spider} Z-spider (green-spider) and X-spider (red-spider).}
+\end{figure}
+The numbers of input and output legs represent the dimensions of the matrix represented by the spider. 
+Sequential composition of two spiders, obtained by connecting the outputs of the first to the matching inputs of the second, corresponds to matrix multiplication. 
+Placing two spiders in parallel corresponds to the tensor product. To provide an intuitive understanding of the ZX-diagram, we review some common quantum states and operators represented by ZX-diagram in TABLE~\ref{fig:example}. 
+
+The ZX-diagram is universal in the sense that it can represent any linear map. In Table.~\ref{fig:example} we show how to represent the universal gate set~\cite{barencoElementary1995,kitaevQuantum1997,boykinUniversal1999} which can approximately realize all the unitary operators on multiple qubits. Moreover, since the ZX-diagram can also represent non-unitary primitives, such as states and measurements, any linear map can be expressed as a compression of a unitary on a larger space via the Sz.-Nagy dilation theorem~\cite{sz.-nagyHarmonic2010} up to a scalar factor.
+
+As we regard a linear map as an individual environment, the state space for the agent is then the set of all ZX-diagrams representing the same linear map. 
+The observation is summarized as the attributes of each node and the connection between nodes. 
+The attributes of each node include the type of spider, the phase of spider, the number of legs, etc. The attributes of each edge include whether it is a Hadamard edge, etc. 
+
+
+\subsubsection{Action space}
+The action space is defined by the rewrite rules of ZX-diagrams, each of which can be applied to the current diagram.
+These rewrite rules comprise the ZX-calculus, providing a formal system for diagrammatic reasoning. 
+It has been proven that the ZX-calculus is complete for Clifford+T quantum mechanics~\cite{jeandelComplete2018, vilmartNearOptimal2018}, which means that any two diagrams in this fragment representing the same linear map can be related by the rules of a complete axiomatisation. 
+This completeness is an extraordinary property that makes ZX-calculus a powerful tool for optimizing quantum circuits. 
+However, in our current work, the action space does not include the Euler decomposition rule (e.g., rule EU in \cite{vilmartNearOptimal2018}) and we restrict spider phases to multiples of $\pi/4$ to reduce training complexity. 
+Supporting the general rule would require compatible phase encoding and action parameterization.
+
+In our work, the actions are categorized into three classes: (1) node actions, which are applied to each node and include operations such as changing color, unfusing, commuting with $\pi$, copying, etc.; (2) edge actions, which are applied to each edge and include operations such as fusing, applying the bialgebra rule, local complementation, etc.; and (3) global actions, which include the action `stop' signaling the model to stop rewriting the diagram. There are in total 10 types of node actions, 6 edge actions, and 1 global action in our work as listed in Table~\ref{tab:actions}, some of which are compositions of the fundamental rules. A more detailed graphical illustration of the rewrite rules can be found in Appendix~\ref{sec:appendix_a}. 
+
+\begin{table}[htbp]
+\caption{\label{tab:actions} Categorization and detailed numbers of specific operations for each action type applied to the ZX-diagram.}
+\begin{ruledtabular}
+\begin{tabular}{llc}
+\textbf{Category} & \textbf{Action Type} & \textbf{Num.}\\
+\colrule
+\multirow{10}{*}{Node Action} & \texttt{select\_node} & 2 \\
+ & \texttt{remove\_node} & 1 \\
+ & \texttt{remove\_hadamard} & 1 \\
+ & \texttt{color\_change} & 1 \\
+ & \texttt{pi\_commute} & 1 \\
+ & \texttt{copy} & 1 \\
+ & \texttt{split\_hadamard} & 2 \\
+ & \texttt{unfuse} & 2 \\
+ & \texttt{fuse\_to\_hadamard} & 1 \\
+ & \texttt{change\_s\_color} & 1 \\
+\colrule
+\multirow{6}{*}{Edge Action} & \texttt{fuse\_nodes} & 1 \\
+ & \texttt{convert\_edge\_H2simp} & 1 \\
+ & \texttt{convert\_edge\_simp2H} & 2 \\
+ & \texttt{add\_node} & 2 \\
+ & \texttt{bialgebra\_rule} & 1 \\
+ & \texttt{lcomp} & 1 \\
+\colrule
+Global Action & \texttt{stop\_action} & 1 \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+Since not all of the actions are available for the current diagram, we construct an action mask for each diagram to prevent the agent from selecting invalid actions.
+
+\subsubsection{Reward function and Terminate condition}
+Our framework can be applied to various tasks related to ZX-Calculus by changing the reward function and termination condition. Here, we introduce the design for two tasks: circuit extraction and circuit optimization. 
+
+\paragraph{\label{rew: extractor}Circuit Extraction}
+As seen in Fig.~\ref{fig:acycle}, not all ZX-diagrams can be directly read as unitary quantum circuits composed of elementary gates. 
+\begin{figure}[h]
+\namedpic[width=\linewidth]{acycle}{figure.pdf}
+\caption{\label{fig:acycle} Examples of ZX-diagram not circuit-like.}
+\end{figure}
+We adapt the circuit-like criterion introduced in Ref.~\cite{duncanRewriting2010}.
+We need to select a set of vertex-disjoint paths $\mathcal{P}$ oriented from inputs to outputs such that the following conditions hold:
+\begin{enumerate}
+    \item All boundary vertices and Z- and X-spiders are covered by $\mathcal{P}$; Hadamard vertices may lie outside these paths.
+    \item No simple cycle containing at least two path edges can be traversed while following the input-to-output direction on every path edge.
+    \item Every effective connection between spiders on different paths is compatible with a supported two-qubit gate.
+\end{enumerate}
+Condition (3) replaces the weak 3-colouring normal-form restriction of Ref.~\cite{duncanRewriting2010} with local gate compatibility.
+
+We quantify violations of these conditions using a normalized circuit-like distance. It is defined as:
+\begin{equation}
+    \mathrm{D}(G,\mathcal{P})=\frac{N_{\mathrm{uncovered}}}{\max(1,N_0)}
+    +\frac{C+E_{\mathrm{inc}}}{\max(1,E_0)}.
+\end{equation}
+where $N_{\mathrm{uncovered}}$ is the number of non-Hadamard vertices not covered by $\mathcal{P}$, $C$ counts cycles violating condition (2), and $E_{\mathrm{inc}}$ counts effective connections violating condition (3). The constants $N_0$ and $E_0$ are the numbers of vertices and edges in the initial diagram.
+When $D=0$, the diagram passes the structural criterion and circuit readout is attempted. 
+We demonstrate an example showing how to read out the quantum circuit form a circuit-like diagram in Fig.~\ref{fig:read}.
+\begin{figure}[h]
+\namedpic[width=\linewidth]{read}{figure.pdf}
+\caption{\label{fig:read} Readout quantum circuit from circuit-like diagram.}
+\end{figure}
+
+The reward as each step $t$ is $r(t)=a[\mathrm{D}(t-1)-\mathrm{D}(t)]-p$, where $a$ is a scaling factor and $p$ is a step penalty. 
+The episode terminates when all conditions are met, at which point circuit readout is attempted.
+Successful readout additionally receives a terminal bonus.
+At termination, we also reward the agent based on the total cost of the extracted circuit.
+
+\paragraph{Circuit Optimization}
+For quantum circuit optimization, the initial diagram is directly translated from the quantum circuit to be optimized. We define the score function as follows:
+\begin{equation}
+\label{eq:score}
+    S(t)=\sum_G\lambda_G\frac{N_G(0)-N_G(t)}{\max(1,N_G(0))}.
+\end{equation}
+Here $N_{G}(t)$ denotes the number of type $G$ gates in total at the optimization step $t$, and $\lambda_{G}$ represents the weight factors indicating the priority to reduce each gate type. 
+Because the intermediate diagrams are not guaranteed to be strictly circuit-like during the transformation process, determining the exact gate count is cost. 
+We therefore use approximate $\tilde{N}_G(t)$ for intermediate states, while the final reported score is computed after the learned extractor converts the terminal diagram back to a circuit. 
+The \textbf{reward function} is defined as $r(t) = S(t) - S(t-1)$, which provides stepwise feedback before the terminal extraction result is available.
+The optimization process \textbf{terminates} when the model selects the \texttt{stop} action, indicating that it has decided to extract and output a final quantum circuit from the current diagram.
+
+\subsection{Model Architecture}
+To process the ZX-diagrams, the agent model is designed to compose an embedding layer processing graph, a message-passing core based on graph transformer, an optional temporal context module implemented as either Transformer or Gated Recurrent Unit (GRU), and output heads for the policy and value functions (see Fig.~\ref{fig:model_architecture}).
+\begin{figure}[h]
+\namedpic[width=\linewidth]{model_architecture}{figure.pdf}
+\caption{\label{fig:model_architecture} Model architecture for processing ZX-diagrams.}
+\end{figure}
+
+First, the embedding layer maps the discrete attributes of the nodes (such as spider types, and phases) and edges (such as connection type) into continuous hidden vectors.
+
+Next part is the message-passing core. Multiple Graph Isomorphism Network (GIN) layers iteratively update the node representations by aggregating information from their local neighborhoods. Transformer layers provide global mixing across all nodes in each graph. Additionally, GRU or Transformer aggregates the graph-level information across time steps to provide historical context. These elements allow the model to deeply capture both the spatial and temporal information of the complex ZX-diagram.
+
+Finally, the context-enriched representations are fed into multiple hierarchical Multi-Layer Perceptron (MLP) branches. The policy head decodes these features into probability distributions over the available valid actions, while the value head estimates the expected return of the current state, which is used in RL and serves as the critical baseline for the subsequent advantage estimation in the training phase. Specific to edge actions, a separate edge feature MLP synthesizes node features with edge attributes to support edge selections.
+
+Specifically, the action selection process is designed hierarchically. The policy first outputs a mode distribution over the broad action categories (i.e., node action, edge action, or global action). Conditioned on this choice, the model outputs logit scores to select a target node or edge, as well as the specific action type. 
+The total number of candidate logits increases linearly with the number of nodes and edges.
+This hierarchical branching significantly reduces the action space complexity at each decision step, allowing the agent to effectively explore the combinatorial space of ZX-diagram transformations.
+
+\subsection{Training}
+Proximal Policy Optimization (PPO) is a widely used on-policy RL algorithm. Its core idea is to restrict policy updates using a clipped surrogate objective, which discourages large changes in action-probability ratios without imposing a strict bound on policy divergence. 
+PPO trains both a policy $\pi_\theta$ and a value function: the policy samples valid actions from the masked action space, while the value estimate is used as a baseline for advantage estimation. 
+During training, the agent collects trajectories of observations, masks, actions, and rewards, and updates the policy by maximizing the clipped surrogate objective, which encourages actions with positive advantage while limiting excessively large policy changes.
+
+We use PPO as the RL backbone and augment it with the task-specific adaptations. The following subsections describe how these adaptations are used to train the extractor and optimizer; implementation details are provided in Appendix~\ref{sec:appendix_c}.
+
+\subsubsection{Train extractor}
+We train the extractor first, as it is subsequently used as a subroutine inside the end-to-end optimization environment. 
+The graph to be extracted in training is generated by applying $d$ random rewrites to an initial diagram that is converted directly from a random circuit. 
+Larger $d$ tends to produce diagrams that deviate more from circuit-like form.
+The goal is to make the diagram circuit-like again by choosing a sequence of actions. 
+The reward is based on the stepwise decrease of the circuit-like distance $\mathrm{D}$ as defined in Sec.~\ref{rew: extractor}. 
+We train the extractor directly with PPO. 
+In practice, we use a curriculum over the difficulty of the input diagrams: training starts from diagrams produced with small $d$ and gradually mixes in larger-$d$ diagrams.
+
+For Clifford+$T$ circuits, we initialize the model with an extractor trained with smaller circuits and continue PPO training on diagrams produced by the optimizer. 
+This exposes the extractor to the diagrams it will encounter during optimization. 
+
+\subsubsection{Train optimizer}
+To train an optimizer for quantum circuits, the starting state is the diagram converted directly from the input circuit, and the output is the transformed circuit obtained after extraction. 
+When the \texttt{stop} action is selected, the current diagram is passed to the learned extractor and the resulting circuit is scored according to Eq.~(\ref{eq:score}). 
+This couples optimization to learned extraction: the optimizer is trained against the quality of the circuit returned by the extractor. 
+
+The training procedure for optimization task is more involved.
+This is reasonable, since high-quality long-horizon rewrite sequences are difficult to discover through exploration.
+However, as there are several classical algorithms which perform well on optimization, we can use supervised learning to train a warm-start policy for RL. Specifically, we first extract expert trajectories according to the classical algorithms in PyZX and use them for supervised pretraining. 
+We then fine-tune the model with PPO using an additional expert-cache imitation loss term. Next, we generate additional data via dataset aggregation for a second round of supervised learning, and finally fine-tune again with PPO.
+
+The first stage is supervised learning using trajectories collected from the reference algorithm implemented in the PyZX library. Explicitly, each trajectory is a sequence of steps,
+\begin{equation}\label{eq:data_traj}
+  \text{Trajectory} = \{(\texttt{data}, \texttt{mask}, \texttt{action})\},
+\end{equation}
+in which \texttt{action} can be seen as the expert label assigned to the observed \texttt{data} and \texttt{mask}.
+The \texttt{data} is the extracted information of the current ZX-diagram as described in \ref{sec:state_space}. 
+The \texttt{mask} is a binary vector indicating which actions are valid for the current diagram. 
+The \texttt{action} is the index of the specific rewrite rule chosen by the algorithm in PyZX applied to transform the diagram to the next state. 
+The collected trajectories are filtered and only those with superior optimization performance are kept, named PyZX-good in the following experiments.
+
+The second stage is PPO fine-tuning in the end-to-end optimization environment. 
+The trajectories used to update the policy in this stage consist of two parts. 
+The first part is trajectories the agent collected online, while the second part is a frozen cache of expert data. For the second part, we add a decaying imitation loss during PPO updates.
+It preserves useful PyZX-style rewrite behavior early in fine-tuning, while its decreasing weight allows the policy to depart from the expert to explore better actions.
+
+The third stage is another supervised-learning round. During data collection, the policy obtained in the second stage is used to first generate a partial trajectory, after which the expert intervenes to finish the remaining steps, thereby assembling a full trajectory. 
+This exposes the model to states induced by its own policy rather than only states along the original reference paths, thereby increasing data diversity. 
+Finally, the fourth stage is a conservative PPO fine-tune with smaller updates. 
+
+In this optimization task, since no single checkpoint performs best on every circuit, we save checkpoints at fixed intervals therefore forming a policy ensemble at inference. 
+For a given input, each member produces several candidates under different sampling temperatures through the same learned extractor, and the best candidate is selected.
+
+
+\section{\label{sec:results}Results}
+We evaluate our framework on randomly generated quantum circuit banks for which detailed parameters listed in Table~\ref{tab:quantum_circuit_basic_info}. 
+
+\begin{table}[h]
+\centering
+\caption{\label{tab:quantum_circuit_basic_info}%
+Basic circuit information for different parameter configurations. $p_t$ is the probability to choose the gate to rotate $\pi/4 $ around $x$ or $z$ basis;
+}
+\begin{tabular}{lcc}
+\hline
+Parameter & Clifford & Clifford+$T$ \\
+\hline
+Qubit count &  3--5 &  8--10 \\
+Gate count &  20--30 & 150--200 \\
+$p_t$ &  0 & 0.2 \\
+$p_h$ &  0.3 &  0.2 \\
+$p_s$ &  0.1 & 0.1 \\
+$p_{x}$ &  0.1  & 0.1 \\
+$p_{cx}$ &  0.5 & 0.4 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Optimization}
+We train and evaluate the learned optimizers on two classes of randomly generated circuits: Clifford and Clifford $+T$ circuits. 
+All results are compared with the outcomes of classical algorithm in PyZX on the same circuit banks. 
+We report the reduction of each metric, defined as the initial count minus the final count of circuit so larger values are better. The two-qubit gate count includes CNOT, CZ, and SWAP.
+
+\begin{table*}[t]
+\caption{\label{tab:result_summary} Representative mean reductions on evaluation circuit banks. ``Ref.'' denotes the PyZX reference result on the same circuits. $N$ is the number of circuits evaluated.}
+\begin{ruledtabular}
+\setlength{\tabcolsep}{4pt}
+\small
+\begin{tabular}{lcccc} 
+Task & $N$ &  $\Delta T$ (Pol./Ref.) &$\Delta$2Q (Pol./Ref.) & $\Delta$Gates (Pol./Ref.)\\
+\colrule
+Clifford (PyZX-good) & 500 & -- & 6.896 / 5.306 & 8.762 / 6.812\\
+Clifford+$T$, Obj. 1 & 300 & 6.860 / 8.800 & 3.197 / -58.277 & -15.417 / -34.353\\
+Clifford+$T$, Obj. 2 & 300 & 4.400 / 8.800 & 2.793 / -58.277 & -3.997 / -34.353\\
+Clifford+$T$, Obj. 3 & 300 & 4.753 / 8.800 & 2.687 / -58.277 & -4.063 / -34.353\\
+Clifford+$T$, Obj. 4 & 300 & 4.287 / 8.800 & 2.257 / -58.277 & -2.727 / -34.353\\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\subsubsection{Clifford circuits}
+We generate random Clifford circuits from the gate set ${H,\mathrm{CNOT},X,Z,S,S_X}$, where $S$ and $S_X$ denote $\pi/2$ rotations about the $z$ and $x$ axes, respectively, up to global phases. 
+A preliminary evaluation on an independently sampled bank of random Clifford circuits shows a large concentration around zero reduction: only $176$ of $500$ circuits ($35.2\%$) admit reductions in both two-qubit and total gate counts under the PyZX reference optimizer.
+Such limited reductions may reflect either limited optimization potential in some instances or difficulty in finding effective rewrite sequences. 
+As an initial proof of concept, we therefore focus on circuits with demonstrated potential for ZX-based optimization. 
+Specifically, we construct a PyZX-good evaluation bank by retaining randomly generated circuits for which PyZX strictly reduces both metrics. On this selected bank, we investigate whether our learned optimizer can achieve larger reductions than the PyZX reference. The results in Fig.~\ref{fig:task2_clifford} demonstrate this advantage on the selected circuits.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{results_figures/task2_clifford_valid_ensemble500.pdf}
+\caption{\label{fig:task2_clifford}Clifford circuit optimization on the PyZX-good evaluation bank. This bank is constructed by retaining circuits for which PyZX strictly reduces both 2-qubit-gate and total-gate counts. Panels (a) and (b) show the 2-qubit- and total-gate-reduction distributions, respectively. Blue denotes the learned policy ensemble and orange denotes the PyZX reference. Dashed vertical lines indicate the corresponding means.}
+\end{figure}
+
+We set $\lambda_2=1$ and $\lambda_{\mathrm{total}}=0.25$ in Eq.~(\ref{eq:score}), where $\lambda_2$ weights the normalized reduction in the two-qubit
+gate count, and $\lambda_{\mathrm{total}}$ weights the normalized reduction in the total gate count. This choice places greater emphasis on reducing two-qubit gates while also encouraging a reduction in the overall circuit size.
+
+On the PyZX-good evaluation bank of size $N=500$, our method achieves mean reductions of $6.896$ two-qubit gates and $8.762$ total gates, compared with $5.306$ and $6.812$ for PyZX, respectively. 
+These results demonstrate larger average reductions in both metrics on this selected bank. The corresponding distributions are shown in Figs.~\ref{fig:task2_clifford}(a) and~\ref{fig:task2_clifford}(b).
+
+
+
+\subsubsection{Non-Clifford circuits}
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{results_figures/task3_nonclifford_ppo300_singlecol.pdf}
+\caption{\label{fig:task3_nonclifford}Clifford+$T$ optimization on 300 fixed inputs under the objectives in Table~\ref{tab:nonclifford_score_weights}. Panel (a) shows the model--PyZX mean gaps in $T$, two-qubit, and total-gate reductions; a positive gap means an improvement over PyZX, not necessarily over the input. Panel (b) compares the shifted normalized scores $1+S$, for which the input scores 1. Error bars denote standard errors over circuits; panel (a) uses paired per-circuit gaps.}
+\end{figure}
+
+We evaluate non-Clifford circuits generated from the Clifford gate set augmented with the $T$ gate. 
+Historically, the T gate has been regarded as the most expensive gate \cite{PhysRevA.86.052329, Gidney2019efficientmagicstate} in fault-tolerant quantum computation, and numerous techniques have been developed to reduce T-count \cite{ruizQuantum2025,kissingerReducing2020}. 
+The magic-state cultivation scheme in \cite{gidney2024magicstatecultivationgrowing} reports a physical-gate cost for preparing a $T$ state comparable to a lattice-surgery CNOT at matched reliability under its studied surface-code assumptions. This motivates us to train and evaluate policies under various objectives as defined in Table~\ref{tab:nonclifford_score_weights}.
+The weights in different objectives specify the relative resource preference. 
+A higher weight means the corresponding reduction of that kind of gate is prioritized. 
+For example, the Obj.~3 in Table~\ref{tab:nonclifford_score_weights} having $ \lambda_T = \lambda_2 = 1.00$ means equal weights are assigned to their normalized reductions.
+
+
+
+
+\begin{table}[h]
+\caption{\label{tab:nonclifford_score_weights}Objectives and score weights for Clifford+$T$ evaluation.}
+\begin{ruledtabular}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+Objective & Emphasis & $\lambda_T$ & $\lambda_2$ & $\lambda_{\text{total}}$\\
+\colrule
+Obj. 1 & $T$-heavy & 1.00 & 0.10 & 0.02\\
+Obj. 2 & 2Q-heavy & 0.20 & 1.00 & 0.05\\
+Obj. 3 & $T$+2Q & 1.00 & 1.00 & 0.05\\
+Obj. 4 & $T$+2Q+Gate & 1.00 & 1.00 & 0.25\\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
+
+Extraction succeeds for $90.12\%$ candidate attempts, while the ensemble returns a valid circuit for all inputs.
+
+We can see from the numerical results that PyZX performs well in reducing T-gate count but substantially increases the two-qubit and total gate counts.
+Our trained model, by contrast, trades only a small loss in T-gate reduction for much smaller increases in the other two counts.
+For example, under Obj.~4, the learned model sacrifices $4.513$ T reductions relative to PyZX but improves the two-qubit and total-gate reductions by $60.534$ and $31.626$, respectively. 
+Figure~\ref{fig:task3_nonclifford} summarizes these trade-offs across metrics and objectives.
+We also plot the reduction distributions under Obj.~4 in Fig.~\ref{fig:task3_nonclifford_dist}.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{results_figures/task3_nonclifford_ppo300_distribution.pdf}
+\caption{\label{fig:task3_nonclifford_dist}Per-input reduction distributions on the same 300 Clifford+$T$ Large circuits under Obj.~4. Panels (a)--(c) show $T$, two-qubit, and total-gate reductions. Blue denotes the learned optimizer--PPO extractor ensemble and orange the PyZX reference; dashed lines indicate means. All three metrics use the same selected circuit per input. All 300 inputs have a valid learned ensemble output without extraction failure.}
+\end{figure}
+
+\section{Outlook}
+The presented results showed that a learned ZX-diagram policy can be trained to optimize circuits under different objective preferences, rather than being tied to a single fixed simplification pipeline.  A natural next step is to move from the random circuit banks studied here to more structured algorithmic circuits, such as Grover search, Shor algorithm, QAOA ansatz circuits, and other application-level workloads. Such benchmarks would test whether the learned policy can exploit circuit structures and long-range simplification opportunities.
+
+Another important direction is to extend the framework to dynamic quantum circuits. 
+ZX-diagrams can represent not only unitary circuits but also ancilla preparation and measurements, which makes it a promising representation for general circuits.
+This would make the optimizer more relevant to measurement-based protocols, error-correction subroutines, and near-term algorithms that use adaptive measurements.
+
+The same framework can also be adapted to different hardware platforms by changing the cost function and the extraction condition such as connectivity constraints, parallel depth and error rates. 
+Future versions of the action and reward design could therefore include larger and hardware-specific gate sets, such as controlled-phase gates and parameterized rotations.
+
+Finally, the optimizer and extractor may be improved jointly. 
+In the current pipeline, the optimizer is trained using feedback from a frozen learned extractor.
+Jointly training the two components could further improve the end-to-end performance.
+These extensions would move the framework toward a more general learned compiler.
+
+\section*{Code Availability} 
+The code that supports the findings of this study is available at \hl{github} \hl{under xxx license}.
+
+\section*{Acknowledgment}
+This
+
+\section{Appendix}
+\subsection{\label{sec:appendix_a}Detailed description about the ZX-calculus}
+\begin{table}[h]
+\namedpic[width=\linewidth]{examples}{figure.pdf}
+\caption{\label{fig:example} States and operators example (regardless of scalar).}
+\end{table}
+
+Conventionally, a Hadamard gate is denoted by a yellow box \raisebox{-0.25\height}{\namedpic[width=0.15\linewidth]{graph_h}{figure.pdf}} for simplicity, or denote as Hadamard edge as it has and only has two legs. 
+It can also be represented by ZX-diagram by just spiders as shown in Fig.~\ref{fig:Hadamard}. 
+\begin{figure}[h]
+\namedpic[width=\linewidth]{h_as_spiders}{figure.pdf}
+\caption{\label{fig:Hadamard} Hadamard gate represented by spiders.}
+\end{figure}
+
+The actions we used in this work are all based on the rewrite rules of ZX-calculus. We have 10 kinds of node actions, 6 edge actions and 1 global action as listed in Table~\ref{tab:actions}. Here we give a more detailed graph description about these actions.
+\begin{table}[h]
+\namedpic[width=\linewidth]{node_actions}{figure.pdf}
+\caption{\label{fig:node_action} Node actions available to the agent.}
+\end{table}
+
+\begin{table}[h]
+\namedpic[width=\linewidth]{edge_actions}{figure.pdf}
+\caption{\label{fig:edge_action} Edge actions available to the agent.}
+\end{table}
+
+The \texttt{unfuse} action requires careful handling because we must determine which neighbors of the original node should connect to the newly created node, as well as what phase to assign to it. To resolve this, we introduce a `selected' attribute for the nodes, which can be toggled using the \texttt{select\_node} action. When an unfuse operation occurs, only the currently selected neighbors are reconnected to the new node. For now the phase of new node is either zero or the same as the original node, but in future work we can also make it a continuous hyperparameter to be decided by the agent.
+
+\subsection{\label{sec:appendix_b}Extract trajectories of classical algorithm}
+The python library PyZX encapsulates a collection of state-of-the-art algorithms aimed to optimize quantum circuits developed over the years. We provide a method to convert the outputs of these algorithms into expert trajectories, which are then used as supervised learning targets to pretrain the agent, thereby facilitating the overall training process. Here are details about the method. 
+
+To optimize a quantum circuit, the PyZX library first translates the circuit into a ZX-diagram. Then, it applies a series of rewrite rules to transform the diagram into a more optimal form using the \texttt{full\_reduce} function. Finally, it extracts the optimized diagram back into a quantum circuit by calling the \texttt{extract\_circuit} function. The entire process can be viewed as a sequence of rewrite rules applied to the ZX-diagram, although the original algorithm does not explicitly record these steps. We need to interpret each step and record the states and actions to construct the expert trajectories, recorded as Eq.\ref{eq:data_traj}. 
+
+One of the most challenging steps when reconstructing the expert trajectories is the action \texttt{pivot} as shown in Fig.~\ref{fig:pivot},denoted as $ G \wedge uv$. The action space in our work does not include this action because it contains too many parameters to specify one explicit action, which is not convenient either in the design of action space or in the selection of agent. 
+Fortunately it is still possible to do this transformation because of the relation \cite{backensThere2021} between \texttt{pivot} and \texttt{lcomp} $ G \wedge uv = G \star u \star v \star u$, which means a \texttt{pivot} action can be decomposed into three successive \texttt{lcomp} actions as shown in Fig.~\ref{fig:pivot_decompose}, while \texttt{lcomp} is included in our action space.
+\begin{figure}
+    \centering
+    \namedpic[width=\linewidth]{pivot}{figure.pdf}
+    \caption{\texttt{pivot} action}
+    \label{fig:pivot}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \namedpic[width=\linewidth]{pivot_decompose}{figure.pdf}
+    \caption{\texttt{pivot} action can be decomposed into three \texttt{lcomp} actions. At each step, diagram transformations are recorded into the trajectory}
+    \label{fig:pivot_decompose}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \namedpic[width=\linewidth]{pivot_final}{figure.pdf}
+    \caption{Additional actions need to be done to make the resulting graph identical to the one in Fig.~\ref{fig:pivot}. The first arrow includes the action \texttt{pi$\_$commute} on node $u$, then change the color of the red node to fuse with $u$. The second arrow includes \texttt{pi$\_$commute} on node $v$. At each step the (data, mask, action) are recoded into trajectory.}
+    \label{fig:pivot_final}
+\end{figure}
+To make the outcome of three successive \texttt{lcomp} actions same as the one of \texttt{pivot}, additional auxiliary actions are required. The process are shown in Fig.~\ref{fig:pivot_final} where we have used the combination to Hadamard gate as well as the \texttt{pi$\_$commute} action on node $u$ and $v$.
+
+\subsection{\label{sec:appendix_d}Network parameters}
+The neural network takes the ZX-diagram as input and outputs the action distribution and value estimation. The key hyperparameters of the network are listed in Table~\ref{tab:network_hyperparameter_values}.
+
+\begin{table}[htbp]
+\centering
+\caption{\label{tab:network_hyperparameter_values}%
+Key neural network hyperparameters
+}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcl}
+\hline
+Variable & Value & Information \\
+\hline
+\texttt{emb} & 512 & Embedding dimension \\
+\texttt{hid} & 512 & Hidden dimension \\
+\texttt{layers} & 6 & Number of GNN layers \\
+\texttt{dropout} & 0.1 & Dropout rate \\
+\hline
+\end{tabular}
+\end{table}
+
+\newpage
+\bibliography{ref.bib}
+\end{document}
