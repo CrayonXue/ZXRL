@@ -494,7 +494,7 @@ Fortunately it is still possible to do this transformation because of the relati
 \begin{figure}[h]
     \centering
     \namedpic[width=\linewidth]{pivot_final}{figure.pdf}
-    \caption{Additional actions need to be done to make the resulting graph identical to the one in Fig.~\ref{fig:pivot}. The first arrow includes the action \texttt{pi$\_$commute} on node $u$, then change the color of the red node to fuse with $u$. The second arrow includes \texttt{pi$\_$commute} on node $v$. At each step the (data, mask, action) are recoded into trajectory.}
+    \caption{Additional actions need to be done to make the resulting graph identical to the one in Fig.~\ref{fig:pivot}. \textcolor{red}{The first arrow includes the action \texttt{pi$\_$commute} on node $u$, then change the color of the red node to fuse with $u$. The second arrow includes \texttt{pi$\_$commute} on node $v$.} At each step the (data, mask, action) are recoded into trajectory.}
     \label{fig:pivot_final}
 \end{figure}
 To make the outcome of three successive \texttt{lcomp} actions same as the one of \texttt{pivot}, additional auxiliary actions are required. The process are shown in Fig.~\ref{fig:pivot_final} where we have used the combination to Hadamard gate as well as the \texttt{pi$\_$commute} action on node $u$ and $v$.
