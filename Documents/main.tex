@@ -266,7 +266,7 @@ Proximal Policy Optimization (PPO) is a widely used on-policy RL algorithm. Its 
 PPO trains both a policy $\pi_\theta$ and a value function: the policy samples valid actions from the masked action space, while the value estimate is used as a baseline for advantage estimation. 
 During training, the agent collects trajectories of observations, masks, actions, and rewards, and updates the policy by maximizing the clipped surrogate objective, which encourages actions with positive advantage while limiting excessively large policy changes.
 
-We use PPO as the RL backbone and augment it with the task-specific adaptations. The following subsections describe how these adaptations are used to train the extractor and optimizer; implementation details are provided in Appendix~\ref{sec:appendix_c}.
+We use PPO as the RL backbone and augment it with the task-specific adaptations. The following subsections describe how these adaptations are used to train the extractor and optimizer.
 
 \subsubsection{Train extractor}
 We train the extractor first, as it is subsequently used as a subroutine inside the end-to-end optimization environment. 
@@ -277,8 +277,8 @@ The reward is based on the stepwise decrease of the circuit-like distance $\math
 We train the extractor directly with PPO. 
 In practice, we use a curriculum over the difficulty of the input diagrams: training starts from diagrams produced with small $d$ and gradually mixes in larger-$d$ diagrams.
 
-For Clifford+$T$ circuits, we initialize the model with an extractor trained with smaller circuits and continue PPO training on diagrams produced by the optimizer. 
-This exposes the extractor to the diagrams it will encounter during optimization. 
+For Clifford+$T$ circuits, we initialize the training with the model trained with smaller circuits and continue PPO training.
+We also trained on diagrams produced by the optimizer and this exposes the extractor to the diagrams it will encounter during optimization. 
 
 \subsubsection{Train optimizer}
 To train an optimizer for quantum circuits, the starting state is the diagram converted directly from the input circuit, and the output is the transformed circuit obtained after extraction. 
@@ -319,11 +319,11 @@ We evaluate our framework on randomly generated quantum circuit banks for which 
 \begin{table}[h]
 \centering
 \caption{\label{tab:quantum_circuit_basic_info}%
-Basic circuit information for different parameter configurations. $p_t$ is the probability to choose the gate to rotate $\pi/4 $ around $x$ or $z$ basis;
+Random circuit generation parameters. Qubit and gate counts specify the sampled size ranges. $p_t$, $p_s$, and $p_x$ are the probabilities of selecting rotations by $\pi/4$, $\pi/2$, and $\pi$, respectively, with equal probability for the $x$ and $z$ axes; $p_h$ and $p_{cx}$ are the probabilities of selecting Hadamard and CNOT gates.
 }
 \begin{tabular}{lcc}
 \hline
-Parameter & Clifford & Clifford+$T$ \\
+Parameter & Clifford & Non-Clifford \\
 \hline
 Qubit count &  3--5 &  8--10 \\
 Gate count &  20--30 & 150--200 \\
@@ -341,34 +341,36 @@ We train and evaluate the learned optimizers on two classes of randomly generate
 All results are compared with the outcomes of classical algorithm in PyZX on the same circuit banks. 
 We report the reduction of each metric, defined as the initial count minus the final count of circuit so larger values are better. The two-qubit gate count includes CNOT, CZ.
 
-\begin{table*}[t]
-\caption{\label{tab:result_summary} Representative mean reductions on evaluation circuit banks. ``Ref.'' denotes the PyZX reference result on the same circuits. $N$ is the number of circuits evaluated.}
+\begin{table}[t]
+\caption{\label{tab:result_summary} Mean gate-count reductions over 500 circuits for each task. Each entry reports our method / PyZX on the same circuits.}
 \begin{ruledtabular}
 \setlength{\tabcolsep}{4pt}
 \small
-\begin{tabular}{lcccc} 
-Task & $N$ &  $\Delta T$ (Pol./Ref.) &$\Delta$2Q (Pol./Ref.) & $\Delta$Gates (Pol./Ref.)\\
+\begin{tabular}{lccc} 
+Task & $\Delta T$ &$\Delta$2Q & $\Delta$Gates \\
 \colrule
-Clifford (PyZX-good) & 500 & -- & 6.896 / 5.306 & 8.762 / 6.812\\
-Clifford+$T$, Obj. 1 & 300 & 6.860 / 8.800 & 3.197 / -58.277 & -15.417 / -34.353\\
-Clifford+$T$, Obj. 2 & 300 & 4.400 / 8.800 & 2.793 / -58.277 & -3.997 / -34.353\\
-Clifford+$T$, Obj. 3 & 300 & 4.753 / 8.800 & 2.687 / -58.277 & -4.063 / -34.353\\
-Clifford+$T$, Obj. 4 & 300 & 4.287 / 8.800 & 2.257 / -58.277 & -2.727 / -34.353\\
+Clifford & -- & 6.90 / 5.31 & 8.76 / 6.81\\
+Obj. 1 & 6.62 / 8.75 & 3.15 / -57.74 & -15.51 / -33.71\\
+Obj. 2 & 4.44 / 8.75 & 2.60 / -57.74 & -4.26 / -33.71\\
+Obj. 3 & 4.07 / 8.75 & 2.25 / -57.74 & -3.14 / -33.71\\
 \end{tabular}
 \end{ruledtabular}
-\end{table*}
+\end{table}
 
 \subsubsection{Clifford circuits}
-We generate random Clifford circuits from the gate set ${H,\mathrm{CNOT},X,Z,S,S_X}$, where $S$ and $S_X$ denote $\pi/2$ rotations about the $z$ and $x$ axes, respectively, up to global phases. 
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{results_figures/task2_clifford_valid_ensemble500.pdf}
+\caption{\label{fig:task2_clifford}Clifford circuit optimization on the PyZX-good evaluation bank. This bank is constructed by retaining circuits for which PyZX strictly reduces both 2-qubit-gate and total-gate counts. 
+Panels (a) and (b) show reductions in two-qubit and total basic-gate counts, respectively. 
+Blue denotes the learned policy ensemble and orange denotes the PyZX reference. Dashed vertical lines indicate the corresponding means.}
+\end{figure}
+
+We generate random Clifford circuits from the gate set ${H,\mathrm{CNOT},X,Z,S}$. 
 A preliminary evaluation on an independently sampled bank of random Clifford circuits shows a large concentration around zero reduction: only $176$ of $500$ circuits ($35.2\%$) admit reductions in both two-qubit and total gate counts under the PyZX reference optimizer.
 Such limited reductions may reflect either limited optimization potential in some instances or difficulty in finding effective rewrite sequences. 
 As an initial proof of concept, we therefore focus on circuits with demonstrated potential for ZX-based optimization. 
 Specifically, we construct a PyZX-good evaluation bank by retaining randomly generated circuits for which PyZX strictly reduces both metrics. On this selected bank, we investigate whether our learned optimizer can achieve larger reductions than the PyZX reference. The results in Fig.~\ref{fig:task2_clifford} demonstrate this advantage on the selected circuits.
-
-\begin{figure}[h]
-\includegraphics[width=\linewidth]{results_figures/task2_clifford_valid_ensemble500.pdf}
-\caption{\label{fig:task2_clifford}Clifford circuit optimization on the PyZX-good evaluation bank. This bank is constructed by retaining circuits for which PyZX strictly reduces both 2-qubit-gate and total-gate counts. Panels (a) and (b) show the 2-qubit- and total-gate-reduction distributions, respectively. Blue denotes the learned policy ensemble and orange denotes the PyZX reference. Dashed vertical lines indicate the corresponding means.}
-\end{figure}
 
 We set $\lambda_2=1$ and $\lambda_{\mathrm{total}}=0.25$ in Eq.~(\ref{eq:score}), where $\lambda_2$ weights the normalized reduction in the two-qubit
 gate count, and $\lambda_{\mathrm{total}}$ weights the normalized reduction in the total gate count. This choice places greater emphasis on reducing two-qubit gates while also encouraging a reduction in the overall circuit size.
@@ -380,8 +382,10 @@ These results demonstrate larger average reductions in both metrics on this sele
 
 \subsubsection{Non-Clifford circuits}
 \begin{figure}[h]
-\includegraphics[width=\linewidth]{results_figures/task3_nonclifford_ppo300_singlecol.pdf}
-\caption{\label{fig:task3_nonclifford}Clifford+$T$ optimization on 300 fixed inputs under the objectives in Table~\ref{tab:nonclifford_score_weights}. Panel (a) shows the model--PyZX mean gaps in $T$, two-qubit, and total-gate reductions; a positive gap means an improvement over PyZX, not necessarily over the input. Panel (b) compares the shifted normalized scores $1+S$, for which the input scores 1. Error bars denote standard errors over circuits; panel (a) uses paired per-circuit gaps.}
+\includegraphics[width=\linewidth]{results_figures/NonCli_500_objectives.pdf}
+\caption{\label{fig:task3_nonclifford} 
+Optimization on 500 non-Clifford circuts.
+For the objectives in Table~\ref{tab:nonclifford_score_weights}, (a) shows the mean gate-reduction difference (model minus PyZX) on paired inputs; (b) shows each method's mean scores $S$. Error bars denote standard errors over circuits.}
 \end{figure}
 
 We evaluate non-Clifford circuits generated from the Clifford gate set augmented with the $T$ gate. 
@@ -402,14 +406,11 @@ For example, the Obj.~3 in Table~\ref{tab:nonclifford_score_weights} having $ \l
 Objective & Emphasis & $\lambda_T$ & $\lambda_2$ & $\lambda_{\text{total}}$\\
 \colrule
 Obj. 1 & $T$-heavy & 1.00 & 0.10 & 0.02\\
-Obj. 2 & 2Q-heavy & 0.20 & 1.00 & 0.05\\
-Obj. 3 & $T$+2Q & 1.00 & 1.00 & 0.05\\
-Obj. 4 & $T$+2Q+Gate & 1.00 & 1.00 & 0.25\\
+Obj. 2 & $T$+2Q & 1.00 & 1.00 & 0.05\\
+Obj. 3 & $T$+2Q+Gate & 1.00 & 1.00 & 0.25\\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
-
-Extraction succeeds for $90.12\%$ candidate attempts, while the ensemble returns a valid circuit for all inputs.
 
 We can see from the numerical results that PyZX performs well in reducing T-gate count but substantially increases the two-qubit and total gate counts.
 Our trained model, by contrast, trades only a small loss in T-gate reduction for much smaller increases in the other two counts.
@@ -418,7 +419,7 @@ Figure~\ref{fig:task3_nonclifford} summarizes these trade-offs across metrics an
 We also plot the reduction distributions under Obj.~4 in Fig.~\ref{fig:task3_nonclifford_dist}.
 
 \begin{figure}[h]
-\includegraphics[width=\linewidth]{results_figures/task3_nonclifford_ppo300_distribution.pdf}
+\includegraphics[width=\linewidth]{results_figures/NonCli_500_distribution.pdf}
 \caption{\label{fig:task3_nonclifford_dist}Per-input reduction distributions on the same 300 Clifford+$T$ Large circuits under Obj.~4. Panels (a)--(c) show $T$, two-qubit, and total-gate reductions. Blue denotes the learned optimizer--PPO extractor ensemble and orange the PyZX reference; dashed lines indicate means. All three metrics use the same selected circuit per input. All 300 inputs have a valid learned ensemble output without extraction failure.}
 \end{figure}
 
