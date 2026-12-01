@@ -211,16 +211,24 @@ def get_disjoint_paths(G, inputs, outputs):
     return paths
 
 
-def get_oriented_cycles(G, paths):
+def get_oriented_cycles(G, paths, cycle_count_cap: int = 0):
     """
     Find all simple cycles where any directed edge must follow its path direction,
     and undirected edges can be traversed in either direction.
 
+    A positive cycle_count_cap stops enumeration after that many distinct valid
+    cycles. Zero enumerates all cycles. A capped list may be incomplete.
+
     Returns
     -------
+    acyclic : bool
+        True when no valid cycle exists.
     cycles : list of lists
         Each cycle is a list of nodes [v0, v1, ..., vk] with v0 != vk.
     """
+
+    if not isinstance(cycle_count_cap, int) or cycle_count_cap < 0:
+        cycle_count_cap = 0
 
     # Collect directed constraints from paths; allow both if conflicting directions appear.
     edge_dirs = {}
@@ -292,8 +300,8 @@ def get_oriented_cycles(G, paths):
             continue
         seen.add(norm)
         cycles.append(list(norm))
-        # cycles.extend(list(norm))
-        # return False, list(norm)
+        if cycle_count_cap > 0 and len(cycles) >= cycle_count_cap:
+            return False, cycles
     
     if len(cycles) > 0:
         return False, cycles

@@ -15,6 +15,7 @@ class ZXEnvConfig:
     valid_stop_step: int = 0
     allow_stop: bool = True
     model_extractor: Optional[str] = None
+    cycle_count_cap: int = 0
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,6 @@ class RewardConfig:
     gate_reward: float = 0.1
     finish_bonus_base: float = 5.0
     truncation_penalty: float = 0.0
-    extraction_failure_penalty: float = 0.0
     reference_gap_reward: float = 0.0
     cnot_damage_penalty: float = 0.0
     gate_damage_penalty: float = 0.0

@@ -230,7 +230,7 @@ We demonstrate an example showing how to read out the quantum circuit form a cir
 The reward as each step $t$ is $r(t)=a[\mathrm{D}(t-1)-\mathrm{D}(t)]-p$, where $a$ is a scaling factor and $p$ is a step penalty. 
 The episode terminates when all conditions are met, at which point circuit readout is attempted.
 Successful readout additionally receives a terminal bonus.
-At termination, we also reward the agent based on the total cost of the extracted circuit.
+At termination, we also reward the agent based on the total quantum cost of the extracted circuit.
 
 \paragraph{Circuit Optimization}
 For quantum circuit optimization, the initial diagram is directly translated from the quantum circuit to be optimized. We define the score function as follows:
@@ -339,7 +339,7 @@ $p_{cx}$ &  0.5 & 0.4 \\
 \subsection{Optimization}
 We train and evaluate the learned optimizers on two classes of randomly generated circuits: Clifford and Clifford $+T$ circuits. 
 All results are compared with the outcomes of classical algorithm in PyZX on the same circuit banks. 
-We report the reduction of each metric, defined as the initial count minus the final count of circuit so larger values are better. The two-qubit gate count includes CNOT, CZ, and SWAP.
+We report the reduction of each metric, defined as the initial count minus the final count of circuit so larger values are better. The two-qubit gate count includes CNOT, CZ.
 
 \begin{table*}[t]
 \caption{\label{tab:result_summary} Representative mean reductions on evaluation circuit banks. ``Ref.'' denotes the PyZX reference result on the same circuits. $N$ is the number of circuits evaluated.}

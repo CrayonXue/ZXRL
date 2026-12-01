@@ -17,6 +17,7 @@ class Extract2CircuitEnv(ZXCalculus):
         self.reward_config = config.reward
         base_config = ZXEnvConfig(
             max_steps=config.base.max_steps,
+            cycle_count_cap=config.base.cycle_count_cap,
             resetter=config.base.resetter,
             max_graph_nodes=config.base.max_graph_nodes,
             max_graph_edges=config.base.max_graph_edges,

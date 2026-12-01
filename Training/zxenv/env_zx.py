@@ -41,6 +41,9 @@ class ZXCalculus():
         """
         self.config = config
         self.max_steps = int(config.max_steps)
+        if not isinstance(config.cycle_count_cap, int) or config.cycle_count_cap < 0:
+            config.cycle_count_cap=0
+        self.cycle_count_cap = config.cycle_count_cap
         self.resetter = config.resetter
         self.allow_stop = bool(config.allow_stop)
         self.step_counter: int = 0
@@ -211,7 +214,9 @@ class ZXCalculus():
 
     @property
     def directed_cycles(self):
-        return self._cached("directed_cycles", lambda: get_oriented_cycles(self.G_nx, self.disjoint_paths))
+        return self._cached("directed_cycles", lambda: get_oriented_cycles(
+            self.G_nx, self.disjoint_paths, cycle_count_cap=self.cycle_count_cap
+        ))
 
     @property
     def exist_directed_cycle(self):
