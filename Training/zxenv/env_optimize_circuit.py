@@ -124,15 +124,11 @@ class OptCircuitEnv(ZXCalculus):
         self.initial_nodes = self.n_spiders
         self.initial_edges = self.n_edges
 
-        ref_graph = self.initial_circuit.to_graph()
-        zx.hsimplify.from_hypergraph_form(ref_graph)
-        zx.simplify.full_reduce(ref_graph)  # Simplify the ZX-graph
-        ref_final_c = zx.extract_circuit(ref_graph, up_to_perm=False).to_basic_gates() 
-        ref_stats = ref_final_c.stats_dict()
-        self.ref_final_t = ref_stats['tcount']
-        self.ref_final_cnot = ref_stats['twoqubit']
-        self.ref_final_gates = ref_stats['gates']
-        self.ref_final_nodes = len(ref_graph.vertices())
+        reference = self.compute_reference_stats()
+        self.ref_final_t = reference['t']
+        self.ref_final_cnot = reference['twoqubit']
+        self.ref_final_gates = reference['gates']
+        self.ref_final_nodes = reference['nodes']
 
         self.ref_score = self.score_function(self.ref_final_t, self.ref_final_cnot, self.ref_final_gates)
         self.ref_score_norm = self.score_norm_function(self.ref_final_t, self.ref_final_cnot, self.ref_final_gates)
@@ -149,6 +145,16 @@ class OptCircuitEnv(ZXCalculus):
             self._visited_signatures.add(self._last_graph_signature)
 
         return data, mask
+
+    def compute_reference_stats(self):
+        """Default training baseline; evaluators may supply precomputed counts."""
+        ref_graph = self.initial_circuit.to_graph()
+        zx.hsimplify.from_hypergraph_form(ref_graph)
+        zx.simplify.full_reduce(ref_graph)
+        final = zx.extract_circuit(ref_graph, up_to_perm=False).to_basic_gates()
+        stats = final.stats_dict()
+        return dict(t=stats['tcount'], twoqubit=stats['twoqubit'],
+                    gates=stats['gates'], nodes=len(ref_graph.vertices()))
 
     def score_function(self, tcount, cnotcount, gatecount) -> float:
         t_reduced = self.initial_t - tcount

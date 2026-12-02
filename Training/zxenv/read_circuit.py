@@ -77,6 +77,7 @@ def read_circuit_like2circuit(g, max_loops: int = 1000, debug: bool = True, *, p
             other_i = [other_i for other_i in g.inputs() if g.qubit(other_i) == qubit_o][0]
             g.set_qubit(i, qubit_o)
             g.set_qubit(other_i, qubit)
+    c = c.to_basic_gates()
     return c
 
 

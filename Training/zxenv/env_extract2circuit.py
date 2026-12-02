@@ -226,7 +226,7 @@ class Extract2CircuitEnv(ZXCalculus):
                         pickle.dump(state, f, protocol=pickle.HIGHEST_PROTOCOL)
                     
                     raise ValueError("Extracted circuit is not identical to the initial circuit, which should never happen.")
-            final_circuit = final_circuit.to_basic_gates()
+
             final_t = final_circuit.stats_dict()["tcount"]
             final_cnot = final_circuit.stats_dict()["twoqubit"]
             final_gates = final_circuit.stats_dict()["gates"]
