@@ -360,17 +360,16 @@ Obj. 3 & 4.07 / 8.75 & 2.25 / -57.74 & -3.14 / -33.71\\
 \subsubsection{Clifford circuits}
 
 \begin{figure}[h]
-\includegraphics[width=\linewidth]{results_figures/task2_clifford_valid_ensemble500.pdf}
+\includegraphics[width=\linewidth]{results_figures/clifford500_basic.pdf}
 \caption{\label{fig:task2_clifford}Clifford circuit optimization on the PyZX-good evaluation bank. This bank is constructed by retaining circuits for which PyZX strictly reduces both 2-qubit-gate and total-gate counts. 
 Panels (a) and (b) show reductions in two-qubit and total basic-gate counts, respectively. 
 Blue denotes the learned policy ensemble and orange denotes the PyZX reference. Dashed vertical lines indicate the corresponding means.}
 \end{figure}
 
 We generate random Clifford circuits from the gate set ${H,\mathrm{CNOT},X,Z,S}$. 
-A preliminary evaluation on an independently sampled bank of random Clifford circuits shows a large concentration around zero reduction: only $176$ of $500$ circuits ($35.2\%$) admit reductions in both two-qubit and total gate counts under the PyZX reference optimizer.
-Such limited reductions may reflect either limited optimization potential in some instances or difficulty in finding effective rewrite sequences. 
-As an initial proof of concept, we therefore focus on circuits with demonstrated potential for ZX-based optimization. 
-Specifically, we construct a PyZX-good evaluation bank by retaining randomly generated circuits for which PyZX strictly reduces both metrics. On this selected bank, we investigate whether our learned optimizer can achieve larger reductions than the PyZX reference. The results in Fig.~\ref{fig:task2_clifford} demonstrate this advantage on the selected circuits.
+As a proof of concept, we focus on circuits with demonstrated potential for ZX-based optimization. 
+Specifically, we construct a PyZX-good evaluation bank by retaining randomly generated circuits for which PyZX strictly reduces both two-qubit and total gate counts. 
+On this selected bank, we investigate whether our learned optimizer can achieve larger reductions than the PyZX reference. The results in Fig.~\ref{fig:task2_clifford} demonstrate this advantage on the selected circuits.
 
 We set $\lambda_2=1$ and $\lambda_{\mathrm{total}}=0.25$ in Eq.~(\ref{eq:score}), where $\lambda_2$ weights the normalized reduction in the two-qubit
 gate count, and $\lambda_{\mathrm{total}}$ weights the normalized reduction in the total gate count. This choice places greater emphasis on reducing two-qubit gates while also encouraging a reduction in the overall circuit size.
@@ -420,7 +419,7 @@ We also plot the reduction distributions under Obj.~4 in Fig.~\ref{fig:task3_non
 
 \begin{figure}[h]
 \includegraphics[width=\linewidth]{results_figures/NonCli_500_distribution.pdf}
-\caption{\label{fig:task3_nonclifford_dist}Per-input reduction distributions on the same 300 Clifford+$T$ Large circuits under Obj.~4. Panels (a)--(c) show $T$, two-qubit, and total-gate reductions. Blue denotes the learned optimizer--PPO extractor ensemble and orange the PyZX reference; dashed lines indicate means. All three metrics use the same selected circuit per input. All 300 inputs have a valid learned ensemble output without extraction failure.}
+\caption{\label{fig:task3_nonclifford_dist}Per-input reduction distributions on the same 300 Clifford+$T$ Large circuits under Obj.~3. Panels (a)--(c) show $T$, two-qubit, and total-gate reductions. Blue denotes the learned optimizer--PPO extractor ensemble and orange the PyZX reference; dashed lines indicate means. All three metrics use the same selected circuit per input. All 300 inputs have a valid learned ensemble output without extraction failure.}
 \end{figure}
 
 \section{Outlook}
@@ -495,32 +494,13 @@ Fortunately it is still possible to do this transformation because of the relati
 \begin{figure}[h]
     \centering
     \namedpic[width=\linewidth]{pivot_final}{figure.pdf}
-    \caption{Additional actions need to be done to make the resulting graph identical to the one in Fig.~\ref{fig:pivot}. \textcolor{red}{The first arrow includes the action \texttt{pi$\_$commute} on node $u$, then change the color of the red node to fuse with $u$. The second arrow includes \texttt{pi$\_$commute} on node $v$.} At each step the (data, mask, action) are recoded into trajectory.}
+    \caption{Additional actions need to be done to make the resulting graph identical to the one in Fig.~\ref{fig:pivot}. 
+    The first two arrows demonstrate the action \texttt{fuse$\_$to$\_$hadamard}. 
+    The last two arrows mean \texttt{pi$\_$commute} on node $u$ and $v$ respectively. 
+    }
     \label{fig:pivot_final}
 \end{figure}
 To make the outcome of three successive \texttt{lcomp} actions same as the one of \texttt{pivot}, additional auxiliary actions are required. The process are shown in Fig.~\ref{fig:pivot_final} where we have used the combination to Hadamard gate as well as the \texttt{pi$\_$commute} action on node $u$ and $v$.
-
-\subsection{\label{sec:appendix_d}Network parameters}
-The neural network takes the ZX-diagram as input and outputs the action distribution and value estimation. The key hyperparameters of the network are listed in Table~\ref{tab:network_hyperparameter_values}.
-
-\begin{table}[htbp]
-\centering
-\caption{\label{tab:network_hyperparameter_values}%
-Key neural network hyperparameters
-}
-\renewcommand{\arraystretch}{1.15}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcl}
-\hline
-Variable & Value & Information \\
-\hline
-\texttt{emb} & 512 & Embedding dimension \\
-\texttt{hid} & 512 & Hidden dimension \\
-\texttt{layers} & 6 & Number of GNN layers \\
-\texttt{dropout} & 0.1 & Dropout rate \\
-\hline
-\end{tabular}
-\end{table}
 
 \newpage
 \bibliography{ref.bib}
