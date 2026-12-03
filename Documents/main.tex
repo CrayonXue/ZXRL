@@ -69,7 +69,7 @@
              %  but any date may be explicitly specified
 
 \begin{abstract}
-Quantum circuit optimization is essential for practical implementation of quantum algorithms on physical platform and ZX-calculus offers a flexible language for circuit simplification through rewriting the diagram sequentially. 
+Quantum circuit optimization is essential for practical implementation of quantum algorithms on physical platforms and ZX-calculus offers a flexible language for circuit simplification through rewriting the diagram sequentially. 
 However, circuit extraction from an arbitrary diagram remains a major obstacle to applying ZX-calculus to circuit optimization. 
 To address this bottleneck, we trained an agent called extractor to extract quantum circuits from ZX-diagrams.
 By integrating it into the training process of another agent (optimizer), we realize an end-to-end machine learning workflow in the sense that the whole rewriting process is controlled by models without heuristic strategies designed by human. 
@@ -83,7 +83,7 @@ Numerical experiments show that the learned optimizer outperforms classical algo
 \section{Introduction}
 Quantum circuit optimization is essential for practical quantum computation. 
 Current approaches include brute force searching~\cite{bravyi6qubit2022, amyMeetintheMiddle2013}, pattern matching~\cite{maslovQuantum2008, bravyiClifford2021, xuQuartz2022} and machine learning ~\cite{foselQuantum2021, quetschlichCompiler2023,ostaszewskiReinforcement2021,liQuarl2023}; a broader review is given in Ref.~\cite{yanQuantum2025}. 
-In the past decade, ZX-calculus has provided a mathematically rigorous graphical formalism to represent quantum circuit, and its variable transformation rules serve as much more flexible tools in quantum circuit optimization. 
+Over the past two decades, ZX-calculus has provided a mathematically rigorous graphical formalism to represent quantum circuit, and its variable transformation rules serve as much more flexible tools in quantum circuit optimization. 
 It has been used to optimize quantum circuit with various goals \cite{duncanGraphtheoretic2020a}, such as T-gate reduction \cite{kissingerReducing2020}, two-qubit gate reduction \cite{staudacherReducing2023, chenQuantum2025}, etc, which are milestones in quantum circuit optimization. 
 A review on quantum circuit optimization using ZX-calculus can be found in \cite{fischbach2026reviewquantumcircuitoptimization}.
 
@@ -96,7 +96,7 @@ Another limitation is that existing approaches are targeted primarily at a singl
 
 To address these challenges, we combine the ZX-calculus with machine learning for both diagram optimization and circuit extraction. 
 Although recent studies have pioneered the integration of ZX-calculus with machine learning (ML)~\cite{mattickOptimizing2025,riuReinforcement2025} to optimize quantum circuits, extractability remains a central restriction: 
-Ref.~\cite{mattickOptimizing2025} applies post-processing to the transformed diagram with Non-ML algorithms, whereas Ref.~\cite{riuReinforcement2025} limits the available rewrite rules so that the diagram remains extractable. The proposed schemes suffer from the following limitations.
+Ref.~\cite{mattickOptimizing2025} applies post-processing to the transformed diagram with non-ML algorithms, whereas Ref.~\cite{riuReinforcement2025} limits the available rewrite rules so that the diagram remains extractable. The proposed schemes suffer from the following limitations.
 Post-processing the diagrams may override a portion of the beneficial actions identified by the agent while requiring extractability for each step imposes a hard constraint that precludes the agent from exploring potentially superior paths.
 
 In contrast, we build an end-to-end machine learning architecture as shown in Fig.~\ref{fig:endtoend} to optimize quantum circuits. 
@@ -148,7 +148,7 @@ The numbers of input and output legs represent the dimensions of the matrix repr
 Sequential composition of two spiders, obtained by connecting the outputs of the first to the matching inputs of the second, corresponds to matrix multiplication. 
 Placing two spiders in parallel corresponds to the tensor product. To provide an intuitive understanding of the ZX-diagram, we review some common quantum states and operators represented by ZX-diagram in TABLE~\ref{fig:example}. 
 
-The ZX-diagram is universal in the sense that it can represent any linear map. In Table.~\ref{fig:example} we show how to represent the universal gate set~\cite{barencoElementary1995,kitaevQuantum1997,boykinUniversal1999} which can approximately realize all the unitary operators on multiple qubits. Moreover, since the ZX-diagram can also represent non-unitary primitives, such as states and measurements, any linear map can be expressed as a compression of a unitary on a larger space via the Sz.-Nagy dilation theorem~\cite{sz.-nagyHarmonic2010} up to a scalar factor.
+The ZX-diagram is universal in the sense that it can represent any linear map. In Table.~\ref{fig:example} we show how to represent the universal gate set~\cite{barencoElementary1995,kitaevQuantum1997,boykinUniversal1999} which can approximately realize all of the unitary operators on multiple qubits. Moreover, since the ZX-diagram can also represent non-unitary primitives, such as states and measurements, any linear map can be expressed as a compression of a unitary on a larger space via the Sz.-Nagy dilation theorem~\cite{sz.-nagyHarmonic2010} up to a scalar factor.
 
 As we regard a linear map as an individual environment, the state space for the agent is then the set of all ZX-diagrams representing the same linear map. 
 The observation is summarized as the attributes of each node and the connection between nodes. 
@@ -197,7 +197,7 @@ Global Action & \texttt{stop\_action} & 1 \\
 Since not all of the actions are available for the current diagram, we construct an action mask for each diagram to prevent the agent from selecting invalid actions.
 
 \subsubsection{Reward function and Terminate condition}
-Our framework can be applied to various tasks related to ZX-Calculus by changing the reward function and termination condition. Here, we introduce the design for two tasks: circuit extraction and circuit optimization. 
+Our framework can be applied to various tasks related to ZX-Calculus by changing the reward function and termination condition. Here, we introduce the design for two tasks: unitary circuit extraction and optimization. 
 
 \paragraph{\label{rew: extractor}Circuit Extraction}
 As seen in Fig.~\ref{fig:acycle}, not all ZX-diagrams can be directly read as unitary quantum circuits composed of elementary gates. 
@@ -227,7 +227,7 @@ We demonstrate an example showing how to read out the quantum circuit form a cir
 \caption{\label{fig:read} Readout quantum circuit from circuit-like diagram.}
 \end{figure}
 
-The reward as each step $t$ is $r(t)=a[\mathrm{D}(t-1)-\mathrm{D}(t)]-p$, where $a$ is a scaling factor and $p$ is a step penalty. 
+The reward at each step $t$ is $r(t)=a[\mathrm{D}(t-1)-\mathrm{D}(t)]-p$, where $a$ is a scaling factor and $p$ is a step penalty. 
 The episode terminates when all conditions are met, at which point circuit readout is attempted.
 Successful readout additionally receives a terminal bonus.
 At termination, we also reward the agent based on the total quantum cost of the extracted circuit.
@@ -245,7 +245,7 @@ The \textbf{reward function} is defined as $r(t) = S(t) - S(t-1)$, which provide
 The optimization process \textbf{terminates} when the model selects the \texttt{stop} action, indicating that it has decided to extract and output a final quantum circuit from the current diagram.
 
 \subsection{Model Architecture}
-To process the ZX-diagrams, the agent model is designed to compose an embedding layer processing graph, a message-passing core based on graph transformer, an optional temporal context module implemented as either Transformer or Gated Recurrent Unit (GRU), and output heads for the policy and value functions (see Fig.~\ref{fig:model_architecture}).
+To process the ZX-diagrams, the agent model is designed to compose an embedding layer processing graphs, a message-passing core based on graph transformer, an optional temporal context module implemented as either Transformer or Gated Recurrent Unit (GRU), and output heads for the policy and value functions (see Fig.~\ref{fig:model_architecture}).
 \begin{figure}[h]
 \namedpic[width=\linewidth]{model_architecture}{figure.pdf}
 \caption{\label{fig:model_architecture} Model architecture for processing ZX-diagrams.}
@@ -263,7 +263,7 @@ This hierarchical branching significantly reduces the action space complexity at
 
 \subsection{Training}
 Proximal Policy Optimization (PPO) is a widely used on-policy RL algorithm. Its core idea is to restrict policy updates using a clipped surrogate objective, which discourages large changes in action-probability ratios without imposing a strict bound on policy divergence. 
-PPO trains both a policy $\pi_\theta$ and a value function: the policy samples valid actions from the masked action space, while the value estimate is used as a baseline for advantage estimation. 
+PPO trains both a policy $\pi_\theta$ and a value function $V_\theta$: the policy samples valid actions from the masked action space, while the value estimate is used as a baseline for advantage estimation. 
 During training, the agent collects trajectories of observations, masks, actions, and rewards, and updates the policy by maximizing the clipped surrogate objective, which encourages actions with positive advantage while limiting excessively large policy changes.
 
 We use PPO as the RL backbone and augment it with the task-specific adaptations. The following subsections describe how these adaptations are used to train the extractor and optimizer.
@@ -286,7 +286,7 @@ When the \texttt{stop} action is selected, the current diagram is passed to the 
 This couples optimization to learned extraction: the optimizer is trained against the quality of the circuit returned by the extractor. 
 
 The training procedure for optimization task is more involved.
-This is reasonable, since high-quality long-horizon rewrite sequences are difficult to discover through exploration.
+This is reasonable, since high-quality long-horizon rewrite sequences are difficult to discover.
 However, as there are several classical algorithms which perform well on optimization, we can use supervised learning to train a warm-start policy for RL. Specifically, we first extract expert trajectories according to the classical algorithms in PyZX and use them for supervised pretraining. 
 We then fine-tune the model with PPO using an additional expert-cache imitation loss term. Next, we generate additional data via dataset aggregation for a second round of supervised learning, and finally fine-tune again with PPO.
 
@@ -298,7 +298,7 @@ in which \texttt{action} can be seen as the expert label assigned to the observe
 The \texttt{data} is the extracted information of the current ZX-diagram as described in \ref{sec:state_space}. 
 The \texttt{mask} is a binary vector indicating which actions are valid for the current diagram. 
 The \texttt{action} is the index of the specific rewrite rule chosen by the algorithm in PyZX applied to transform the diagram to the next state. 
-The collected trajectories are filtered and only those with superior optimization performance are kept, named PyZX-good in the following experiments.
+The collected trajectories are filtered and only those with superior optimization performance are kept.
 
 The second stage is PPO fine-tuning in the end-to-end optimization environment. 
 The trajectories used to update the policy in this stage consist of two parts. 
@@ -335,6 +335,15 @@ $p_{cx}$ &  0.5 & 0.4 \\
 \hline
 \end{tabular}
 \end{table}
+
+\subsection{Extraction}
+We first train the extraction on Clifford circuits. Starting from $d=5$, when the ratio to extract successfully high enough, we mix the data pool with higher $d$. Then with the obtained policy as pretrained policy, we train on small non-Clifford circuits with $d=5$. Finally, we train on non-Clifford circuits with $d=5$. The results showed that even for larger $d$, the trained policy performs well.
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{results_figures/completion_rate_comparison.pdf}
+\caption{\label{fig:completion}
+To be added
+}
+\end{figure}
 
 \subsection{Optimization}
 We train and evaluate the learned optimizers on two classes of randomly generated circuits: Clifford and Clifford $+T$ circuits. 
