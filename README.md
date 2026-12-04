@@ -57,3 +57,9 @@ Original project software is available under the [MIT License](LICENSE).
 Third-party software and any adapted code retain their applicable copyright notices
 and licenses. The manuscript and figures in `Documents/` are not licensed by this
 software license.
+
+`my_extract_circuit` in `Training/zxenv/extractor.py` is adapted from
+[PyZX's `extract_circuit`](https://github.com/zxcalc/pyzx/blob/master/pyzx/extract.py).
+The PyZX-derived portions retain their Apache-2.0 licensing and upstream
+copyright notice; see [the included license](LICENSES/PyZX-Apache-2.0.txt).
+The source file identifies the local modifications.

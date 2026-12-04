@@ -62,7 +62,7 @@
 \affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
 
 \author{Tao Zhang}
-\email{tao_zhang@mail.tsinghua.edu.cn}
+\email{tao$\_$zhang@mail.tsinghua.edu.cn}
 \affiliation{Institute for Advanced Study, Tsinghua University, Beijing 100084, China}
 \affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
 \affiliation{Intelligent Quantum Inception Co., Ltd, Beijing 100083, China}
@@ -115,7 +115,7 @@ Ref.~\cite{mattickOptimizing2025} applies post-processing to the transformed dia
 Post-processing the diagrams may override a portion of the beneficial actions identified by the agent while requiring extractability for each step imposes a hard constraint that precludes the agent from exploring potentially superior paths.
 
 In contrast, we build an end-to-end machine learning architecture as shown in Fig.~\ref{fig:endtoend} to optimize quantum circuits. 
-Our approach proceeds in two stages: we first train an extraction agent (extractor) which is supposed to transform any diagrams into circuit-like form and then incorporate the trained extractor into the training of an optimization agent (optimizer). 
+Our approach proceeds in two stages: we first train an extraction agent (extractor) which is supposed to transform diagrams into circuit-like form and then incorporate the trained extractor into the training of an optimization agent (optimizer). 
 The optimizer can transform the diagram freely while the terminal reward is computed using the circuit obtained by the extractor. 
 Therefore the intermediate diagrams need not satisfy the structural conditions required by circuit readout.
 All of the rewrite steps in optimization and extraction are selected by the trained agents. 
@@ -248,16 +248,16 @@ Successful readout additionally receives a terminal bonus.
 At termination, we also reward the agent based on the total quantum cost of the extracted circuit.
 
 \paragraph{Circuit Optimization}
-For quantum circuit optimization, the initial diagram is directly translated from the quantum circuit to be optimized. We define the score function as follows:
+For quantum circuit optimization, the initial diagram is directly translated from the input circuit. 
+The optimization episode terminates when the agent selects \texttt{stop} or reaches a predefined limit, at which point the diagram is passed to the extractor.
+After the learned extractor rewrites the optimizer's terminal diagram into a circuit-like form, a deterministic readout algorithm converts it into a quantum circuit. We score the resulting circuit as follows:
 \begin{equation}
 \label{eq:score}
-    S(t)=\sum_G\lambda_G\frac{N_G(0)-N_G(t)}{\max(1,N_G(0))}.
+S_{\mathrm{final}}=\sum_G\lambda_G\frac{N_G^{\mathrm{in}}-N_G^{\mathrm{out}}}{\max(1,N_G^{\mathrm{in}})}.
 \end{equation}
-Here $N_{G}(t)$ denotes the number of type $G$ gates in total at the optimization step $t$, and $\lambda_{G}$ represents the weight factors indicating the priority to reduce each gate type. 
-Because the intermediate diagrams are not guaranteed to be strictly circuit-like during the transformation process, determining the exact gate count is cost. 
-We therefore use approximate $\tilde{N}_G(t)$ for intermediate states, while the final reported score is computed after the learned extractor converts the terminal diagram back to a circuit. 
-The \textbf{reward function} is defined as $r(t) = S(t) - S(t-1)$, which provides stepwise feedback before the terminal extraction result is available.
-The optimization process \textbf{terminates} when the model selects the \texttt{stop} action, indicating that it has decided to extract and output a final quantum circuit from the current diagram.
+Here \(G\) labels a gate category whose count we aim to reduce, $N_G^{\mathrm{in}}$ and $N_G^{\mathrm{out}}$ are the corresponding gate counts in the input and extracted circuits, and $\lambda_G$ specifies their relative importance.
+Upon successful extraction, the final score is added to a base terminal reward.
+The implementation additionally supports configurable penalties for revisiting states and truncation, as well as terminal reward adjustments relative to a PyZX reference.
 
 \subsection{Model Architecture}
 To process the ZX-diagrams, the agent model is designed to compose an embedding layer processing graphs, a message-passing core based on graph transformer, an optional temporal context module implemented as either Transformer or Gated Recurrent Unit (GRU), and output heads for the policy and value functions (see Fig.~\ref{fig:model_architecture}).
@@ -429,9 +429,6 @@ The weights in different objectives specify the relative resource preference.
 A higher weight means the corresponding reduction of that kind of gate is prioritized. 
 For example, the Obj.~3 in Table~\ref{tab:nonclifford_score_weights} having $ \lambda_T = \lambda_2 = 1.00$ means equal weights are assigned to their normalized reductions.
 
-
-
-
 \begin{table}[h]
 \caption{\label{tab:nonclifford_score_weights}Objectives and score weights for Clifford+$T$ evaluation.}
 \begin{ruledtabular}
@@ -447,7 +444,7 @@ Obj. 3 & $T$+2Q+Gate & 1.00 & 1.00 & 0.25\\
 \end{table}
 
 We can see from the numerical results that PyZX performs well in reducing T-gate count but substantially increases the two-qubit and total gate counts.
-Our trained model, by contrast, trades only a small loss in T-gate reduction for much smaller increases in the other two counts.
+Compared with PyZX, our trained model achieves less T-gate reduction but greater reductions in two-qubit and total gate counts.
 For example, under Obj.~3, the learned model sacrifices $4.68$ T reductions relative to PyZX but improves the two-qubit and total-gate reductions by $59.99$ and $30.57$, respectively. 
 Figure~\ref{fig:task3_nonclifford} summarizes these trade-offs across metrics and objectives.
 We also plot the reduction distributions under Obj.~3 in Fig.~\ref{fig:task3_nonclifford_dist}.
@@ -476,7 +473,7 @@ The code supporting this study is publicly available at \url{https://github.com/
 
 \section*{Acknowledgments}
 We thank Pengfei Zhang and Zhongyi Ni for helpful discussions.
-This work is supported by the National Natural Science Foundation of China under Grants No. T2600146 (T.Z.), the Shanghai Committee of Science and Technology grant No.25LZ2600800 (YW).
+This work is supported by the National Natural Science Foundation of China under Grants No. T2600146 (T.Z.), the NSFC under grants No.12504309 (YW), the Sichuan Science and Technology Program grant No.2026NSFSC0809 (YW), the Shanghai Committee of Science and Technology grant No.25LZ2600800 (YW).
 
 \section{Appendix}
 \subsection{\label{sec:appendix_a}Detailed description about the ZX-calculus}

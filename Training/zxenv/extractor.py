@@ -1,3 +1,23 @@
+# my_extract_circuit is adapted from PyZX's pyzx.extract.extract_circuit.
+# Upstream: https://github.com/zxcalc/pyzx/blob/master/pyzx/extract.py
+# PyZX - Python library for quantum circuit rewriting
+#        and optimization using the ZX-calculus
+# Copyright (C) 2018 - Aleks Kissinger and John van de Wetering
+#
+# The PyZX-derived portions are licensed under the Apache License, Version 2.0.
+# You may not use those portions except in compliance with the License.
+# A copy is provided in LICENSES/PyZX-Apache-2.0.txt, or may be obtained at:
+#     http://www.apache.org/licenses/LICENSE-2.0
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Modified by ZXRL contributors: the classical extraction routine uses local
+# graph-rewrite helpers, bounded iterations, and circuit-like readout.
+# This attribution concerns the classical routine, not model_stop_action.
+
 from .actions import *
 import torch
 from Training.zxenv.Resetters_Graph import Resetter_graph
@@ -143,6 +163,11 @@ def try_clean_and_get_neighbors(g, frontier, extracted_nodes, qubit_map, max_loo
     return neighbor_set, frontier
 
 def my_extract_circuit(g, max_iterations: int = 100, max_inner_loops: int = 100, debug: bool = True):
+    """Classical extraction adapted from PyZX's ``extract_circuit``.
+
+    Uses local graph rewrites followed by circuit-like readout. See the
+    module header for upstream attribution and Apache-2.0 license details.
+    """
     inputs = g.inputs()
     outputs = g.outputs()
     extracted_nodes = set(outputs)
