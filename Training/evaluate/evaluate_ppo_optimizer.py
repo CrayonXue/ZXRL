@@ -1,12 +1,3 @@
-"""Evaluate optimizer ensembles using the current ZXRL environments.
-
-External inputs only: --bank (a pickle list of PyZX circuits), --checkpoints
-and --extractor-checkpoint. No bundled datasets, historical source tree,
-compatibility loader, or extractor service is required. This is an adaptation
-of the Large evaluation flow, not a bit-for-bit historical reproduction.
-All candidates are recorded alongside per-input selections using the four
-objectives from scripts/reproduce/paper_metrics.py in the source project.
-"""
 from __future__ import annotations
 
 import argparse

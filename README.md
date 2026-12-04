@@ -1,0 +1,59 @@
+# ZXRL
+
+Reinforcement learning for quantum circuit extraction and optimization using ZX-calculus.
+The extractor learns to turn ZX-diagrams into circuit-like form. The optimizer learns
+rewrite sequences and uses a learned extractor for circuit readout.
+
+## Installation
+
+Create a Python environment and install the dependencies from [requirements.txt](requirements.txt):
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run commands and start Jupyter from this repository's root so Python can import `Training`:
+
+```bash
+python -m jupyterlab notebook.ipynb
+```
+
+## Quick start
+
+[notebook.ipynb](notebook.ipynb) demonstrates the workflow in order:
+
+1. Create a ZX environment and apply a rewrite action.
+2. Generate a random circuit bank and transformed graph bank.
+3. Generate expert trajectories for supervised pretraining.
+4. Train a small PPO extractor and locate its saved `last.ckpt`.
+5. Generate a separate evaluation bank, evaluate the extractor, and inspect JSON metrics.
+
+Data and models in this example are generated locally. There is no required model
+download. The short PPO example trains from scratch; generating expert trajectories
+does not automatically enable supervised initialization. Training may take substantial
+time on CPU. A short example run is not expected to reproduce the paper's performance.
+
+## Repository layout
+
+```text
+Training/
+  data/data_gen/  Circuit, graph, and trajectory generation
+  model_arch/    Graph neural networks and policy helpers
+  zxenv/         ZX environments, actions, masks, and circuit readout
+  patch/         Local PyZX behavior patches
+  train/         Supervised and PPO training
+  evaluate/      Extractor and optimizer evaluation
+Documents/       Manuscript and figure sources
+notebook.ipynb   Guided examples
+```
+
+Generated data, checkpoints, logs, and notebook execution outputs are not required
+source artifacts. `.gitignore` excludes common generated files; clear notebook outputs
+before committing to keep examples lightweight.
+
+## License
+
+Original project software is available under the [MIT License](LICENSE).
+Third-party software and any adapted code retain their applicable copyright notices
+and licenses. The manuscript and figures in `Documents/` are not licensed by this
+software license.

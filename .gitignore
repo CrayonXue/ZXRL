@@ -1,0 +1,58 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Notebook checkpoints (clear outputs in the notebook before committing)
+.ipynb_checkpoints/
+
+# Local credentials and editor settings
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated datasets and model artifacts
+/Training/data/data_train/
+/Training/data/data_test/
+/Training/data/data_pretrain/
+/Training/data/data_extract_traj/
+/Training/checkpoints/
+/checkpoints/
+*.ckpt
+*.pt
+*.pth
+*.pkl
+
+# Experiment outputs
+/runs/
+/output/
+/tmp/
+/lightning_logs/
+**/swanlog/
+**/swanlab/
+**/wandb/
+*.log
+*.out
+*.err
+events.out.tfevents.*
+
+# LaTeX build intermediates; keep PDF figures and bibliography sources
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+*.lof
+*.lot

@@ -1,6 +1,6 @@
 \documentclass[%
  reprint,
-%superscriptaddress,
+ superscriptaddress,
 %groupedaddress,
 %unsortedaddress,
 %runinaddress,
@@ -49,24 +49,37 @@
     \textbf{[Figure "#2" Not Defined!]}%
   }%
 }
-\newcommand{\cx}[1]{\textcolor{red}{(CX: #1)}}
-
 \begin{document}
 
 \preprint{APS/123-QED}
 
 \title{End-to-End Machine Learning Method of Optimizing Quantum Circuit using ZX-Calculus}
 
-% \author{Tao Zhang}
-%  \altaffiliation[Also at ]{Physics Department, XYZ University.}%Lines break automatically or can be forced with \\
-% \author{Xue Chen}%
-%  \email{chenx22@mails.tsinghua.edu.cn}
-% \affiliation{%
-%  Institute for Advanced Study, Tsinghua University
-% }%
+\author{Xue Chen}
+\email[Corresponding author: ]{chenx22@mails.tsinghua.edu.cn}
+\affiliation{Institute for Advanced Study, Tsinghua University, Beijing 100084, China}
+\affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
+\affiliation{Intelligent Quantum Inception Co., Ltd, Beijing 100083, China}
 
-\date{\today}% It is always \today, today,
-             %  but any date may be explicitly specified
+\author{Tao Zhang}
+\affiliation{Institute for Advanced Study, Tsinghua University, Beijing 100084, China}
+\affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
+\affiliation{Intelligent Quantum Inception Co., Ltd, Beijing 100083, China}
+
+
+\author{Yadong Wu}
+\affiliation{College of Physics, Sichuan University, Chengdu 610065, China}
+
+\author{Xiaodi Li}
+\affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
+\affiliation{Intelligent Quantum Inception Co., Ltd, Beijing 100083, China}
+\affiliation{iFLYTEK Research, Hefei 230088, China}
+
+\author{Linghui Chen}
+\affiliation{Beijing Key Laboratory of Cold Atom Quantum Computation, Tsinghua University, Beijing 100084, China}
+\affiliation{Intelligent Quantum Inception Co., Ltd, Beijing 100083, China}
+\affiliation{iFLYTEK Research, Hefei 230088, China}
+
 
 \begin{abstract}
 Quantum circuit optimization is essential for practical implementation of quantum algorithms on physical platforms and ZX-calculus offers a flexible language for circuit simplification through rewriting the diagram sequentially. 
@@ -87,7 +100,7 @@ Over the past two decades, ZX-calculus has provided a mathematically rigorous gr
 It has been used to optimize quantum circuit with various goals \cite{duncanGraphtheoretic2020a}, such as T-gate reduction \cite{kissingerReducing2020}, two-qubit gate reduction \cite{staudacherReducing2023, chenQuantum2025}, etc, which are milestones in quantum circuit optimization. 
 A review on quantum circuit optimization using ZX-calculus can be found in \cite{fischbach2026reviewquantumcircuitoptimization}.
 
-However, there are some challenges limiting the effectiveness of optimization using ZX-Calculus. 
+However, there are some challenges limiting the effectiveness of optimization using ZX-calculus. 
 The primary challenge is that general circuit extraction is $\#$P-hard for ZX-diagrams promised to represent unitary maps \cite{beaudrapCircuit2022}. 
 Existing efficient methods can extract suitable graph-like ZX-diagrams whose underlying graphs admit generalised flow or causal flow~\cite{duncanGraphtheoretic2020a, backensThere2021}. 
 A practical consequence is the tension on the diagram between transformation and extraction into a circuit. 
@@ -197,7 +210,7 @@ Global Action & \texttt{stop\_action} & 1 \\
 Since not all of the actions are available for the current diagram, we construct an action mask for each diagram to prevent the agent from selecting invalid actions.
 
 \subsubsection{Reward function and Terminate condition}
-Our framework can be applied to various tasks related to ZX-Calculus by changing the reward function and termination condition. Here, we introduce the design for two tasks: unitary circuit extraction and optimization. 
+Our framework can be applied to various tasks related to ZX-calculus by changing the reward function and termination condition. Here, we introduce the design for two tasks: unitary circuit extraction and optimization. 
 
 \paragraph{\label{rew: extractor}Circuit Extraction}
 As seen in Fig.~\ref{fig:acycle}, not all ZX-diagrams can be directly read as unitary quantum circuits composed of elementary gates. 
