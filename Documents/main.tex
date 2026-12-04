@@ -293,7 +293,7 @@ The reward is based on the stepwise decrease of the circuit-like distance $\math
 We train the extractor directly with PPO. 
 In practice, we use a curriculum over the difficulty of the input diagrams: training starts from diagrams produced with small $d$ and gradually mixes in larger-$d$ diagrams.
 
-For Clifford+$T$ circuits, we initialize the training with the model trained with smaller circuits and continue PPO training.
+For non-Clifford circuits, we initialize the training with the model trained with Clifford circuits and continue PPO training.
 We also trained on diagrams produced by the optimizer and this exposes the extractor to the diagrams it will encounter during optimization. 
 
 \subsubsection{Train optimizer}
