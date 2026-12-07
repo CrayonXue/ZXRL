@@ -1,8 +1,12 @@
 # ZXRL
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.07437-b31b1b.svg)](https://arxiv.org/abs/2612.07437)
+
 Reinforcement learning for quantum circuit extraction and optimization using ZX-calculus.
 The extractor learns to turn ZX-diagrams into circuit-like form. The optimizer learns
 rewrite sequences and uses a learned extractor for circuit readout.
+
+Paper: [End-to-End Machine Learning Method of Optimizing Quantum Circuit using ZX-Calculus](https://arxiv.org/abs/2612.07437).
 
 ## Installation
 
@@ -50,6 +54,21 @@ notebook.ipynb   Guided examples
 Generated data, checkpoints, logs, and notebook execution outputs are not required
 source artifacts. `.gitignore` excludes common generated files; clear notebook outputs
 before committing to keep examples lightweight.
+
+## Citation
+
+If you use ZXRL in your research, please cite our paper:
+
+```bibtex
+@misc{chen2026zxrl,
+  title = {End-to-End Machine Learning Method of Optimizing Quantum Circuit using {ZX-Calculus}},
+  author = {Xue Chen and Tao Zhang and Yadong Wu and Xiaodi Li and Linghui Chen},
+  year = {2026},
+  eprint = {2612.07437},
+  archivePrefix = {arXiv},
+  url = {https://arxiv.org/abs/2612.07437}
+}
+```
 
 ## License
 
